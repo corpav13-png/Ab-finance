@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AB Finance" />
+  <meta name="theme-color" content="#1a4d2e" />
+  <meta name="description" content="Live Alberta & Canada finance, tax, and economic updates" />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <title>AB Finance & Tax</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --green-deep: #0f2d1a;
+      --green-dark: #1a4d2e;
+      --green-mid: #2d7a4a;
+      --green-bright: #3da85f;
+      --gold: #e8b84b;
+      --gold-light: #f5d07a;
+      --cream: #f5f0e8;
+      --cream-dim: rgba(245,240,232,0.7);
+      --cream-faint: rgba(245,240,232,0.12);
+      --red-alert: #e85d4a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--green-deep);
+      color: var(--cream);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ─── SPLASH SCREEN ─── */
+    #splash {
+      position: fixed; inset: 0; z-index: 999;
+      background: var(--green-dark);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      transition: opacity 0.5s ease;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+    .splash-icon { font-size: 56px; animation: bounce 1s ease infinite; }
+    .splash-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--gold); }
+    .splash-sub { font-size: 13px; color: var(--cream-dim); letter-spacing: 0.1em; text-transform: uppercase; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    /* ─── HEADER ─── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      padding: calc(var(--safe-top) + 12px) 20px 12px;
+      background: linear-gradient(180deg, var(--green-dark) 0%, rgba(26,77,46,0.95) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(232,184,75,0.15);
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green-mid), var(--gold));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: bold;
+    }
+    .logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .logo-main { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--gold); }
+    .logo-sub { font-size: 10px; color: var(--cream-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 8px var(--green-bright);
+      animation: pulse 2s infinite;
+    }
+    .status-dot.loading { background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: spin 1s linear infinite; border-radius: 0; width: 14px; height: 14px; clip-path: polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%); }
+    .status-dot.error { background: var(--red-alert); box-shadow: 0 0 8px var(--red-alert); animation: none; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.3)} }
+    @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+    .refresh-btn {
+      background: rgba(232,184,75,0.12); border: 1px solid rgba(232,184,75,0.3);
+      border-radius: 20px; color: var(--gold); font-size: 12px;
+      font-family: 'JetBrains Mono', monospace; padding: 5px 12px; cursor: pointer;
+      transition: all 0.15s; display: flex; align-items: center; gap: 5px;
+    }
+    .refresh-btn:active { background: rgba(232,184,75,0.25); transform: scale(0.96); }
+    .refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+
+    /* ─── TABS ─── */
+    .tabs {
+      display: flex; gap: 0; margin-top: 12px;
+      background: rgba(0,0,0,0.2); border-radius: 10px; padding: 3px;
+    }
+    .tab {
+      flex: 1; padding: 7px 4px; text-align: center; font-size: 11px;
+      font-weight: 500; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+      color: var(--cream-dim); letter-spacing: 0.03em;
+    }
+    .tab.active { background: var(--green-mid); color: var(--cream); font-weight: 600; }
+
+    /* ─── MAIN CONTENT ─── */
+    main { padding: 16px 16px calc(var(--safe-bottom) + 24px); max-width: 600px; margin: 0 auto; }
+
+    /* ─── HERO TICKER ─── */
+    .ticker-bar {
+      background: rgba(232,184,75,0.08); border: 1px solid rgba(232,184,75,0.2);
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+      overflow: hidden; position: relative;
+    }
+    .ticker-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+    .ticker-scroll { display: flex; gap: 28px; overflow: hidden; }
+    .ticker-item { white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--cream); flex-shrink: 0; }
+    .ticker-item span { color: var(--green-bright); }
+    .ticker-item .neg { color: var(--red-alert); }
+
+    /* ─── SECTION HEADER ─── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; margin-top: 20px;
+    }
+    .section-title {
+      font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--gold-light);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-count {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      color: var(--cream-dim); background: rgba(255,255,255,0.05);
+      padding: 2px 8px; border-radius: 10px;
+    }
+
+    /* ─── NEWS CARDS ─── */
+    .news-card {
+      background: linear-gradient(135deg, rgba(45,122,74,0.15) 0%, rgba(15,45,26,0.4) 100%);
+      border: 1px solid rgba(232,184,75,0.12);
+      border-radius: 16px; padding: 16px; margin-bottom: 10px;
+      cursor: pointer; transition: all 0.2s; animation: fadeUp 0.4s ease both;
+      position: relative; overflow: hidden;
+    }
+    .news-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, var(--gold), var(--green-bright));
+      border-radius: 16px 0 0 16px;
+    }
+    .news-card:active { transform: scale(0.985); background: rgba(45,122,74,0.25); }
+    .news-card.expanded { border-color: rgba(232,184,75,0.3); }
+    .news-card.urgent::before { background: linear-gradient(180deg, var(--red-alert), var(--gold)); }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 4px; border: 1px solid;
+    }
+    .tag-irs, .tag-cra { background: rgba(232,92,74,0.12); color: #f07060; border-color: rgba(232,92,74,0.3); }
+    .tag-federal, .tag-canada { background: rgba(60,120,255,0.1); color: #80aaff; border-color: rgba(60,120,255,0.25); }
+    .tag-alberta, .tag-provincial { background: rgba(232,184,75,0.12); color: var(--gold); border-color: rgba(232,184,75,0.3); }
+    .tag-corporate { background: rgba(180,120,255,0.1); color: #c090ff; border-color: rgba(180,120,255,0.25); }
+    .tag-gst, .tag-hst, .tag-pst { background: rgba(60,200,120,0.1); color: #60d090; border-color: rgba(60,200,120,0.25); }
+    .tag-deadline { background: rgba(232,92,74,0.2); color: #ff8070; border-color: rgba(232,92,74,0.4); }
+
+    .card-headline {
+      font-family: 'DM Serif Display', serif; font-size: 15px; line-height: 1.4;
+      color: var(--cream); margin-bottom: 6px;
+    }
+    .card-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(245,240,232,0.35);
+    }
+    .card-expand { color: var(--gold); font-size: 14px; }
+    .card-body {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(232,184,75,0.1);
+      font-size: 13px; line-height: 1.7; color: var(--cream-dim);
+    }
+    .card-source {
+      margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      color: rgba(245,240,232,0.3); display: flex; align-items: center; gap: 4px;
+    }
+
+    /* ─── DEADLINES ─── */
+    .deadline-card {
+      background: linear-gradient(135deg, rgba(232,92,74,0.1), rgba(15,45,26,0.5));
+      border: 1px solid rgba(232,92,74,0.25); border-radius: 12px;
+      padding: 13px 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 14px;
+      animation: fadeUp 0.4s ease both;
+    }
+    .deadline-date {
+      text-align: center; flex-shrink: 0; background: rgba(232,92,74,0.15);
+      border-radius: 8px; padding: 6px 10px; min-width: 50px;
+    }
+    .deadline-date .month { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; color: var(--red-alert); letter-spacing: 0.1em; }
+    .deadline-date .day { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--cream); line-height: 1; }
+    .deadline-info {}
+    .deadline-title { font-size: 13px; font-weight: 600; color: var(--cream); margin-bottom: 2px; }
+    .deadline-desc { font-size: 11px; color: var(--cream-dim); }
+    .deadline-soon { background: rgba(232,92,74,0.2); border-color: rgba(232,92,74,0.5); }
+
+    /* ─── RATES ─── */
+    .rates-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .rate-card {
+      background: var(--cream-faint); border: 1px solid rgba(232,184,75,0.1);
+      border-radius: 12px; padding: 14px; animation: fadeUp 0.3s ease both;
+    }
+    .rate-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--cream-dim); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .rate-value { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--gold); }
+    .rate-change { font-family: 'JetBrains Mono', monospace; font-size: 11px; margin-top: 2px; }
+    .rate-change.up { color: var(--green-bright); }
+    .rate-change.down { color: var(--red-alert); }
+    .rate-change.flat { color: var(--cream-dim); }
+
+    /* ─── EMPTY / LOADING ─── */
+    .loading-cards { display: flex; flex-direction: column; gap: 10px; }
+    .skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 100%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 16px; height: 90px;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    .error-box {
+      background: rgba(232,92,74,0.1); border: 1px solid rgba(232,92,74,0.3);
+      border-radius: 12px; padding: 20px; text-align: center; color: #f07060; font-size: 13px;
+    }
+    .error-box button {
+      margin-top: 12px; background: rgba(232,92,74,0.2); border: 1px solid rgba(232,92,74,0.4);
+      border-radius: 8px; color: #f07060; padding: 8px 20px; cursor: pointer; font-size: 13px;
+    }
+
+    /* ─── FOOTER TIMER ─── */
+    .footer-bar {
+      text-align: center; padding: 12px; font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: rgba(245,240,232,0.2); letter-spacing: 0.08em;
+    }
+
+    /* ─── NOTIFICATION BANNER ─── */
+    .notif-banner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: var(--green-dark); border-bottom: 1px solid rgba(232,184,75,0.3);
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      transform: translateY(-100%); transition: transform 0.35s ease;
+    }
+    .notif-banner.show { transform: translateY(0); }
+    .notif-text { font-size: 13px; color: var(--cream); flex: 1; }
+    .notif-text strong { color: var(--gold); }
+    .notif-close {
+      padding: 6px 12px; border-radius: 8px; cursor: pointer;
+      background: rgba(232,184,75,0.12); border: 1px solid rgba(232,184,75,0.25); color: var(--gold); font-size: 12px;
+    }
+
+    /* ─── INSTALL PROMPT ─── */
+    .install-prompt {
+      background: linear-gradient(135deg, rgba(45,122,74,0.3), rgba(26,77,46,0.5));
+      border: 1px solid rgba(232,184,75,0.25); border-radius: 14px;
+      padding: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px;
+    }
+    .install-prompt .icon { font-size: 28px; flex-shrink: 0; }
+    .install-prompt .text { flex: 1; }
+    .install-prompt .text h3 { font-size: 14px; font-weight: 600; margin-bottom: 3px; color: var(--gold); }
+    .install-prompt .text p { font-size: 12px; color: var(--cream-dim); line-height: 1.4; }
+    .install-btn {
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--green-mid), var(--gold));
+      border: none; color: #0f2d1a; font-weight: 700; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-icon">🍁</div>
+  <div class="splash-title">AB Finance & Tax</div>
+  <div class="splash-sub">Alberta · Canada · Live Updates</div>
+</div>
+
+<!-- Notification banner -->
+<div class="notif-banner" id="notifBanner">
+  <div class="notif-text" id="notifText"></div>
+  <button class="notif-close" onclick="dismissNotif()">✕</button>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">🍁</div>
+      <div class="logo-text">
+        <span class="logo-main">AB Finance</span>
+        <span class="logo-sub">Alberta & Canada</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="status-dot" id="statusDot"></div>
+      <button class="refresh-btn" id="refreshBtn" onclick="refreshAll()">
+        <svg id="refreshIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('news', this)">📰 News</div>
+    <div class="tab" onclick="switchTab('deadlines', this)">📅 Deadlines</div>
+    <div class="tab" onclick="switchTab('rates', this)">📊 Rates</div>
+  </div>
+</header>
+
+<main>
+  <!-- Install prompt (shown on first visit) -->
+  <div class="install-prompt" id="installPrompt" style="display:none">
+    <div class="icon">📲</div>
+    <div class="text">
+      <h3>Install App</h3>
+      <p>Add to home screen for instant access & notifications</p>
+    </div>
+    <button class="install-btn" id="installBtn" onclick="installApp()">Install</button>
+  </div>
+
+  <!-- Ticker -->
+  <div class="ticker-bar">
+    <div class="ticker-label">🇨🇦 Key Rates</div>
+    <div class="ticker-scroll" id="tickerScroll">
+      <div class="ticker-item">BoC Rate <span>2.75%</span></div>
+      <div class="ticker-item">GST/HST <span>5%</span></div>
+      <div class="ticker-item">AB Corp Tax <span>8%</span></div>
+      <div class="ticker-item">Fed Corp Tax <span>15%</span></div>
+      <div class="ticker-item">AB Personal Top Rate <span>48%</span></div>
+      <div class="ticker-item">Capital Gains Inclusion <span>2/3</span></div>
+    </div>
+  </div>
+
+  <!-- NEWS TAB -->
+  <div id="tab-news">
+    <div class="section-header">
+      <div class="section-title">🍁 Latest Updates <span class="section-count" id="newsCount">—</span></div>
+    </div>
+    <div id="newsContainer">
+      <div class="loading-cards">
+        <div class="skeleton"></div>
+        <div class="skeleton" style="height:70px"></div>
+        <div class="skeleton" style="height:110px"></div>
+        <div class="skeleton" style="height:80px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEADLINES TAB -->
+  <div id="tab-deadlines" style="display:none">
+    <div class="section-header">
+      <div class="section-title">⏰ Upcoming Deadlines</div>
+    </div>
+    <div id="deadlinesContainer">
+      <div class="loading-cards">
+        <div class="skeleton" style="height:72px"></div>
+        <div class="skeleton" style="height:72px"></div>
+        <div class="skeleton" style="height:72px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RATES TAB -->
+  <div id="tab-rates" style="display:none">
+    <div class="section-header">
+      <div class="section-title">📊 Tax Rates</div>
+    </div>
+    <div id="ratesContainer">
+      <div class="loading-cards">
+        <div class="skeleton" style="height:80px"></div>
+        <div class="skeleton" style="height:80px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar" id="footerBar">Fetching latest data…</div>
+</main>
+
+<script>
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+const REFRESH_MS = 12 * 60 * 1000;
+let refreshTimer, countdownTimer, nextRefreshAt;
+let deferredInstallPrompt = null;
+let activeTab = 'news';
+let allData = null;
+
+// ─── PWA Install ───
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('installPrompt').style.display = 'flex';
+});
+
+function installApp() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    document.getElementById('installPrompt').style.display = 'none';
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installPrompt').style.display = 'none';
+});
+
+// ─── Service Worker ───
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(console.error);
+}
+
+// ─── Notifications ───
+async function requestNotifications() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+}
+
+function showNotifBanner(title, body) {
+  const el = document.getElementById('notifBanner');
+  document.getElementById('notifText').innerHTML = `<strong>${title}</strong> — ${body}`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 6000);
+}
+
+function dismissNotif() {
+  document.getElementById('notifBanner').classList.remove('show');
+}
+
+// ─── Tabs ───
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['news', 'deadlines', 'rates'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+// ─── Status ───
+function setStatus(state) {
+  const dot = document.getElementById('statusDot');
+  const btn = document.getElementById('refreshBtn');
+  const icon = document.getElementById('refreshIcon');
+  dot.className = 'status-dot' + (state === 'loading' ? ' loading' : state === 'error' ? ' error' : '');
+  btn.classList.toggle('spinning', state === 'loading');
+  btn.disabled = state === 'loading';
+}
+
+// ─── API Call ───
+async function callClaude(prompt, systemPrompt) {
+  const res = await fetch(ANTHROPIC_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+      system: systemPrompt,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  return data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+}
+
+// ─── Fetch News ───
+async function fetchNews() {
+  const text = await callClaude(
+    'Search for latest Alberta and Canada tax, finance, and economic news from this week. Include CRA announcements, Alberta budget updates, GST/HST changes, income tax updates, and Bank of Canada news.',
+    `You are an Alberta and Canada finance/tax news aggregator. Search for current news and return ONLY a JSON array, no markdown or extra text:
+[{
+  "title": "headline",
+  "summary": "2-3 sentence summary",
+  "tags": ["Alberta"|"Canada"|"CRA"|"GST"|"Corporate"|"Federal"|"Deadline"|"Budget"|"BoC"],
+  "source": "source name",
+  "urgent": true|false
+}]
+Include 6-8 items. Mix of Alberta provincial, federal, CRA, GST/HST, corporate, and Bank of Canada news. Mark urgent=true for deadlines or major policy changes.`
+  );
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Parse error');
+  return JSON.parse(m[0]);
+}
+
+// ─── Fetch Deadlines ───
+async function fetchDeadlines() {
+  const text = await callClaude(
+    'What are the upcoming tax filing deadlines for Alberta and Canada in the next 3-6 months? Include CRA deadlines, GST/HST filing, corporate tax, T1, T2, payroll remittances.',
+    `Return ONLY a JSON array of upcoming Canadian/Alberta tax deadlines, no markdown:
+[{
+  "title": "deadline name",
+  "description": "brief description",
+  "month": "MMM",
+  "day": "DD",
+  "soon": true if within 30 days else false
+}]
+Return 6-8 upcoming deadlines sorted by date.`
+  );
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Parse error');
+  return JSON.parse(m[0]);
+}
+
+// ─── Fetch Rates ───
+async function fetchRates() {
+  const text = await callClaude(
+    'What are the current Canadian and Alberta tax rates? Include Bank of Canada rate, GST, Alberta corporate tax, federal corporate tax, personal income tax brackets, capital gains inclusion rate.',
+    `Return ONLY a JSON array of current Canadian/Alberta tax and financial rates, no markdown:
+[{
+  "label": "rate name",
+  "value": "rate value with % or $",
+  "change": "↑ increased" | "↓ decreased" | "— unchanged",
+  "direction": "up"|"down"|"flat"
+}]
+Return 8 key rates.`
+  );
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Parse error');
+  return JSON.parse(m[0]);
+}
+
+// ─── Render ───
+function renderNews(items) {
+  document.getElementById('newsCount').textContent = `${items.length} articles`;
+  const container = document.getElementById('newsContainer');
+  container.innerHTML = '';
+  const now = Date.now();
+
+  items.forEach((item, i) => {
+    const tagHtml = (item.tags || []).map(t => {
+      const cls = t.toLowerCase().replace('/', '');
+      return `<span class="tag tag-${cls}">${t}</span>`;
+    }).join('');
+
+    const div = document.createElement('div');
+    div.className = `news-card${item.urgent ? ' urgent' : ''}`;
+    div.style.animationDelay = `${i * 0.07}s`;
+    div.innerHTML = `
+      <div class="card-tags">${tagHtml}</div>
+      <div class="card-headline">${item.title}</div>
+      <div class="card-meta">
+        <span>${item.source || ''}</span>
+        <span class="card-expand">▾</span>
+      </div>
+      <div class="card-body" style="display:none">
+        ${item.summary}
+        <div class="card-source">📎 ${item.source || 'News source'}</div>
+      </div>`;
+    div.addEventListener('click', () => {
+      const body = div.querySelector('.card-body');
+      const arrow = div.querySelector('.card-expand');
+      const open = body.style.display !== 'none';
+      body.style.display = open ? 'none' : 'block';
+      arrow.textContent = open ? '▾' : '▴';
+      div.classList.toggle('expanded', !open);
+    });
+    container.appendChild(div);
+  });
+
+  // Notify if urgent
+  const urgentItem = items.find(i => i.urgent);
+  if (urgentItem) showNotifBanner('Tax Alert', urgentItem.title);
+}
+
+function renderDeadlines(items) {
+  const container = document.getElementById('deadlinesContainer');
+  container.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = `deadline-card${item.soon ? ' deadline-soon' : ''}`;
+    div.style.animationDelay = `${i * 0.07}s`;
+    div.innerHTML = `
+      <div class="deadline-date">
+        <div class="month">${item.month}</div>
+        <div class="day">${item.day}</div>
+      </div>
+      <div class="deadline-info">
+        <div class="deadline-title">${item.title}</div>
+        <div class="deadline-desc">${item.description}</div>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function renderRates(items) {
+  const container = document.getElementById('ratesContainer');
+  container.innerHTML = '<div class="rates-grid" id="ratesGrid"></div>';
+  const grid = document.getElementById('ratesGrid');
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'rate-card';
+    div.style.animationDelay = `${i * 0.05}s`;
+    div.innerHTML = `
+      <div class="rate-label">${item.label}</div>
+      <div class="rate-value">${item.value}</div>
+      <div class="rate-change ${item.direction}">${item.change}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+// ─── Refresh All ───
+async function refreshAll() {
+  setStatus('loading');
+  clearInterval(refreshTimer);
+  clearInterval(countdownTimer);
+
+  try {
+    // Fetch all 3 in parallel
+    const [news, deadlines, rates] = await Promise.all([
+      fetchNews(),
+      fetchDeadlines(),
+      fetchRates()
+    ]);
+
+    allData = { news, deadlines, rates };
+    renderNews(news);
+    renderDeadlines(deadlines);
+    renderRates(rates);
+
+    const now = new Date();
+    nextRefreshAt = Date.now() + REFRESH_MS;
+    setStatus('live');
+    requestNotifications();
+
+    // Countdown
+    countdownTimer = setInterval(() => {
+      const secs = Math.max(0, Math.floor((nextRefreshAt - Date.now()) / 1000));
+      const m = Math.floor(secs / 60), s = secs % 60;
+      document.getElementById('footerBar').textContent =
+        `Updated ${now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · Next refresh in ${m}:${String(s).padStart(2,'0')}`;
+    }, 1000);
+
+    refreshTimer = setTimeout(refreshAll, REFRESH_MS);
+
+  } catch (e) {
+    setStatus('error');
+    const errHtml = `<div class="error-box">⚠ ${e.message || 'Failed to fetch data'}<br><button onclick="refreshAll()">Try Again</button></div>`;
+    ['newsContainer', 'deadlinesContainer', 'ratesContainer'].forEach(id => {
+      document.getElementById(id).innerHTML = errHtml;
+    });
+    document.getElementById('footerBar').textContent = 'Last update failed — tap Refresh to retry';
+  }
+}
+
+// ─── Init ───
+setTimeout(() => {
+  document.getElementById('splash').classList.add('hidden');
+  refreshAll();
+}, 1200);
+</script>
+</body>
+</html>
